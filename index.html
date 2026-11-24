@@ -125,7 +125,7 @@
     d: {
       nome: '', nascimento: '', pis: '', cpf: '', rg: '', titulo: '',
       sexo: '', estadoCivil: '', cep: '', numero: '', rua: '', bairro: '', cidade: '',
-      celular: '', temWhats: true, email: '', pixTipo: '', pix: '', expectativas: '', temFilhos: '', filhos: [],
+      celular: '', temWhats: true, email: '', pixTipo: '', pix: '', vtTipo: '', primeiroEmprego: false, expectativas: '', temFilhos: '', filhos: [],
       aceite: false, declaro: false, geo: null
     }
   };
@@ -212,6 +212,7 @@
   };
 
   // ---------- documentos exigidos ----------
+  function chaveVt() { return S.d.vtTipo === 'RioCard' ? 'riocard' : 'jae'; }
   function casado() { return S.d.estadoCivil === 'Casado(a)' || S.d.estadoCivil === 'União estável'; }
   function docsPessoais() {
     var l = [
@@ -223,7 +224,6 @@
     if (S.d.sexo === 'Masculino') { l.push({ k: 'reservista', t: 'Certificado de reservista' }); }
     l.push({ k: 'escolaridade', t: 'Comprovante de escolaridade', dica: 'Diploma, histórico ou declaração da escola', pdf: true });
     if (casado()) { l.push({ k: 'certidao_casamento', t: 'Certidão de casamento', dica: 'Pedida porque você é casado(a) ou vive em união estável', pdf: true }); }
-    l.push({ k: 'jae', t: 'Cartão Jaé (vale-transporte)' });
     return l;
   }
   function docsDoFilho(i) {
@@ -256,14 +256,14 @@
 
   // ---------- rascunho no próprio celular ----------
   function salvar() {
-    try { localStorage.setItem('admissao:' + S.token, JSON.stringify({ v: 2, etapa: S.etapa, d: S.d })); } catch (e) { /* sem espaço ou bloqueado */ }
+    try { localStorage.setItem('admissao:' + S.token, JSON.stringify({ v: 3, etapa: S.etapa, d: S.d })); } catch (e) { /* sem espaço ou bloqueado */ }
   }
   function carregarRascunho() {
     try {
       var bruto = localStorage.getItem('admissao:' + S.token);
       if (!bruto) { return; }
       var r = JSON.parse(bruto);
-      if (r && r.d) { for (var k in S.d) { if (r.d[k] !== undefined) { S.d[k] = r.d[k]; } } var et = r.etapa | 0; if (r.v !== 2 && et >= 2) { et += 1; } S.etapa = Math.min(Math.max(et, 0), 7); }
+      if (r && r.d) { for (var k in S.d) { if (r.d[k] !== undefined) { S.d[k] = r.d[k]; } } var et = r.etapa | 0, ver = r.v | 0; if (ver < 2 && et >= 2) { et += 1; } if (ver < 3 && et >= 4) { et += 1; } S.etapa = Math.min(Math.max(et, 0), 8); }
     } catch (e) { /* rascunho corrompido: ignora */ }
   }
   function limparRascunho() {
@@ -375,14 +375,14 @@
   }
   function topo(n) {
     var barras = '';
-    for (var i = 1; i <= 8; i++) { barras += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; }
-    return '<div class="topo"><button class="voltar" data-acao="voltar" aria-label="Voltar">' + IC.voltar + '</button><span class="etapa">Etapa ' + n + ' de 8</span></div>' +
-      '<div class="progresso" role="img" aria-label="Progresso: etapa ' + n + ' de 8">' + barras + '</div>';
+    for (var i = 1; i <= 9; i++) { barras += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; }
+    return '<div class="topo"><button class="voltar" data-acao="voltar" aria-label="Voltar">' + IC.voltar + '</button><span class="etapa">Etapa ' + n + ' de 9</span></div>' +
+      '<div class="progresso" role="img" aria-label="Progresso: etapa ' + n + ' de 9">' + barras + '</div>';
   }
 
   // ---------- telas ----------
   function viewBoasVindas() {
-    var itens = ['CPF, RG e título de eleitor', 'Número do PIS e uma foto dele', 'Comprovante de escolaridade e de residência', 'Cartão Jaé (vale-transporte)', 'Documentos dos filhos, se tiver'];
+    var itens = ['CPF, RG e título de eleitor', 'Número do PIS e uma foto dele (se já tiver PIS)', 'Comprovante de escolaridade e de residência', 'Cartão do vale-transporte (Jaé ou RioCard)', 'Documentos dos filhos, se tiver'];
     return '<div class="marca"><div class="logo">' + esc(MARCA.split(' ').filter(function (p) { return /^[A-ZÀ-Ú]/.test(p); }).map(function (p) { return p[0]; }).join('').slice(0, 2) || 'RJ') + '</div>' +
       '<div><div class="nome">' + esc(NOME_TOPO) + '</div><div class="sub">Admissão na ' + esc(S.empresa) + '</div></div></div>' +
       '<div style="display:flex;flex-direction:column;gap:8px"><h1>Olá, ' + esc(primeiroNome(S.nome)) + '!</h1>' +
@@ -451,12 +451,15 @@
   }
 
   function viewPis() {
-    var d = S.d;
-    return topo(3) + '<div><h1>Seu PIS</h1><p class="muted">Digite o número do PIS e envie uma foto em que ele apareça nítido. A foto é obrigatória.</p></div>' +
-      campo('Número do PIS', 'pis', d.pis, { modo: 'numeric', mascara: 'pis' }) +
-      '<div><div class="rot">Foto do número do PIS (obrigatória)</div>' +
-      linhaDoc({ k: 'pis', t: 'Foto do número do PIS', dica: 'Pode ser o Cartão Cidadão, a Carteira de Trabalho ou outro documento em que o número do PIS apareça. Confira se os números estão legíveis, sem reflexo e sem cortar nada.' }) + '</div>' +
-      '<div class="aviso">' + IC.cadeado + '<p>O RH compara o número que você digitou com o da foto. Os dois precisam ser iguais.</p></div>' +
+    var d = S.d, primeiro = !!d.primeiroEmprego;
+    return topo(3) + '<div><h1>Seu PIS</h1><p class="muted">' + (primeiro ? 'Como este é o seu primeiro emprego, a empresa vai gerar o seu PIS.' : 'Digite o número do PIS e envie uma foto em que ele apareça nítido. A foto é obrigatória.') + '</p></div>' +
+      '<label class="check"><input type="checkbox" data-f="primeiroEmprego"' + (primeiro ? ' checked' : '') + '><span>Este é o meu primeiro emprego e ainda não tenho PIS</span></label>' +
+      (primeiro
+        ? '<div class="aviso">' + IC.check + '<p>Tudo certo: você não precisa digitar o número nem enviar a foto do PIS. A empresa vai gerar o seu PIS.</p></div>'
+        : campo('Número do PIS', 'pis', d.pis, { modo: 'numeric', mascara: 'pis' }) +
+          '<div><div class="rot">Foto do número do PIS (obrigatória)</div>' +
+          linhaDoc({ k: 'pis', t: 'Foto do número do PIS', dica: 'Pode ser o Cartão Cidadão, a Carteira de Trabalho ou outro documento em que o número do PIS apareça. Confira se os números estão legíveis, sem reflexo e sem cortar nada.' }) + '</div>' +
+          '<div class="aviso">' + IC.cadeado + '<p>O RH compara o número que você digitou com o da foto. Os dois precisam ser iguais.</p></div>') +
       caixaErros() +
       '<div class="rodape"><button class="btn" data-acao="proximo">Continuar</button></div>';
   }
@@ -480,12 +483,23 @@
       '<div class="rodape"><button class="btn" data-acao="proximo">Continuar</button></div>';
   }
 
+  function viewVt() {
+    var d = S.d, nome = d.vtTipo === 'RioCard' ? 'RioCard' : 'Jaé';
+    return topo(5) + '<div><h1>Vale-transporte</h1><p class="muted">Marque qual cartão você usa para o vale-transporte.</p></div>' +
+      '<div><div class="rot">Qual é o seu cartão?</div>' + seg('vtTipo', d.vtTipo, [['Jaé', 'Jaé'], ['RioCard', 'RioCard']]) + '</div>' +
+      (d.vtTipo ? '<div><div class="rot">Foto do cartão ' + esc(nome) + '</div>' +
+        linhaDoc({ k: chaveVt(), t: 'Cartão ' + nome, dica: 'Tire a foto do cartão inteiro, bem nítida e sem reflexo.' }) + '</div>'
+        : '<p class="muted">Escolha o cartão acima para enviar a foto dele.</p>') +
+      caixaErros() +
+      '<div class="rodape"><button class="btn" data-acao="proximo">Continuar</button></div>';
+  }
+
   function viewFotos() {
     var lista = docsPessoais();
     var avisos = [];
     if (S.d.sexo !== 'Masculino') { avisos.push('certificado de reservista (só para homens)'); }
     if (!casado()) { avisos.push('certidão de casamento (só para casados ou em união estável)'); }
-    return topo(5) + '<div><h1>Fotos dos documentos</h1><p class="muted">Tire a foto com o documento inteiro aparecendo, bem nítido e sem reflexo. Se o arquivo já estiver no celular (foto ou PDF), use o botão de anexo ao lado da câmera.</p></div>' +
+    return topo(6) + '<div><h1>Fotos dos documentos</h1><p class="muted">Tire a foto com o documento inteiro aparecendo, bem nítido e sem reflexo. Se o arquivo já estiver no celular (foto ou PDF), use o botão de anexo ao lado da câmera.</p></div>' +
       '<div style="display:flex;flex-direction:column;gap:10px">' + lista.map(function (x) { return linhaDoc(x); }).join('') + '</div>' +
       '<p class="muted">Não se aplica a você: ' + esc(avisos.join(' e ')) + '.</p>' + caixaErros() +
       '<div class="rodape"><button class="btn" data-acao="proximo">Continuar</button></div>';
@@ -506,7 +520,7 @@
             '<p class="muted">Para esta idade, só pedimos o CPF.</p>') + '</div>';
       }).join('') + '<button class="btn2" data-acao="addfilho">' + IC.mais + 'Adicionar outro filho</button>';
     }
-    return topo(6) + '<h1>Filhos</h1>' +
+    return topo(7) + '<h1>Filhos</h1>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span style="font-weight:600">Você tem filhos?</span>' +
       '<div class="seg" style="width:170px">' +
       '<button type="button" data-acao="filhos" data-v="1" aria-pressed="' + (d.temFilhos === true) + '">Sim</button>' +
@@ -525,7 +539,7 @@
       '<div class="txt"><span class="tit">Sua localização</span>' + geoTxt + '<span class="dica">O celular vai pedir a sua permissão.</span></div>' +
       '<button class="cam' + (e === 'ok' ? ' sec' : '') + '" data-acao="geo" aria-label="' + (e === 'ok' ? 'Atualizar a localização' : 'Permitir o uso da localização') + '"' + (e === 'pedindo' ? ' disabled' : '') + '>' + IC.pino.replace(/width="32" height="32"/, 'width="22" height="22"') + '</button></div>';
     var pronto = enviado('selfie') && (!LOCALIZACAO_OBRIGATORIA || e === 'ok') && !Object.keys(S.subindo).length;
-    return topo(7) + '<div><h1>Confirme que é você</h1><p class="muted">Precisamos de uma selfie e da sua localização.</p></div>' +
+    return topo(8) + '<div><h1>Confirme que é você</h1><p class="muted">Precisamos de uma selfie e da sua localização.</p></div>' +
       selfie + geoLinha +
       '<div class="aviso">' + IC.cadeado + '<p>A selfie e a localização servem para ' + esc(FINALIDADE_CONFIRMACAO) + '. Só o RH vê essas informações.</p></div>' +
       caixaErros() +
@@ -536,7 +550,7 @@
   function viewAssinatura() {
     var d = S.d, hoje = new Date().toLocaleDateString('pt-BR');
     var dica = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);pointer-events:none;' + (tracos.length ? 'display:none;' : '');
-    return topo(8) + '<div><h1>Assinatura</h1><p class="muted">Leia o termo e assine com o dedo no quadro abaixo.</p></div>' +
+    return topo(9) + '<div><h1>Assinatura</h1><p class="muted">Leia o termo e assine com o dedo no quadro abaixo.</p></div>' +
       '<div class="cartao"><p class="termo"><strong>' + esc(d.nome) + '</strong> · CPF ' + esc(d.cpf) + ' · ' + esc(hoje) + '</p><p class="termo">' + esc(TEXTO_TERMO) + '</p></div>' +
       '<label class="check"><input type="checkbox" data-f="declaro"' + (d.declaro ? ' checked' : '') + '><span>Li o termo acima e declaro que as informações e os documentos que enviei são verdadeiros.</span></label>' +
       '<div><div class="rot">Sua assinatura</div><div style="position:relative"><canvas id="pad" class="pad" role="img" aria-label="Quadro para assinar com o dedo"></canvas>' +
@@ -634,10 +648,10 @@
     else if (S.tela === 'erro') { html = viewErro(); }
     else if (S.tela === 'cpf') { html = viewCpf(); }
     else if (S.tela === 'final') { html = viewFinal(); }
-    else { html = [viewBoasVindas, viewDados, viewPis, viewEndereco, viewFotos, viewFilhos, viewConfirmacao, viewAssinatura][S.etapa](); }
+    else { html = [viewBoasVindas, viewDados, viewPis, viewEndereco, viewVt, viewFotos, viewFilhos, viewConfirmacao, viewAssinatura][S.etapa](); }
     var foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
     app.innerHTML = html;
-    if (S.tela === 'form' && S.etapa === 7) { iniciarPad(); }
+    if (S.tela === 'form' && S.etapa === 8) { iniciarPad(); }
     if (!manter) { window.scrollTo(0, 0); }
     if (foco && !manter) { var el = app.querySelector('[data-f="' + foco + '"]'); if (el && el.focus) { el.focus(); } }
   }
@@ -658,9 +672,11 @@
       if (!d.sexo) { e.push('Escolha o sexo.'); }
       if (String(d.expectativas).trim().length < 10) { e.push('Conte quais são as suas expectativas com a empresa.'); }
     } else if (etapa === 2) {
-      if (!pisValido(d.pis)) { e.push('Confira o número do PIS.'); }
-      if (S.subindo.pis) { e.push('Espere o envio da foto do PIS terminar.'); }
-      else if (!enviado('pis')) { e.push('Envie a foto do número do PIS. Ela é obrigatória.'); }
+      if (!d.primeiroEmprego) {
+        if (!pisValido(d.pis)) { e.push('Confira o número do PIS.'); }
+        if (S.subindo.pis) { e.push('Espere o envio da foto do PIS terminar.'); }
+        else if (!enviado('pis')) { e.push('Envie a foto do número do PIS. Ela é obrigatória.'); }
+      }
     } else if (etapa === 3) {
       if (dig(d.cep).length !== 8) { e.push('Confira o CEP.'); }
       if (!String(d.numero).trim()) { e.push('Digite o número da residência.'); }
@@ -676,11 +692,16 @@
       if (S.subindo.comprovante_residencia) { e.push('Espere o envio da foto terminar.'); }
       else if (!enviado('comprovante_residencia')) { e.push('Envie a foto do comprovante de residência.'); }
     } else if (etapa === 4) {
+      var nomeCartao = d.vtTipo === 'RioCard' ? 'RioCard' : 'Jaé';
+      if (!d.vtTipo) { e.push('Escolha o cartão do vale-transporte: Jaé ou RioCard.'); }
+      else if (S.subindo[chaveVt()]) { e.push('Espere o envio da foto do cartão terminar.'); }
+      else if (!enviado(chaveVt())) { e.push('Envie a foto do cartão ' + nomeCartao + '.'); }
+    } else if (etapa === 5) {
       docsPessoais().forEach(function (x) {
         if (S.subindo[x.k]) { e.push('Espere o envio terminar: ' + x.t + '.'); }
         else if (!enviado(x.k)) { e.push('Falta a foto: ' + x.t + '.'); }
       });
-    } else if (etapa === 5) {
+    } else if (etapa === 6) {
       if (d.temFilhos === '' || d.temFilhos === null) { e.push('Responda se você tem filhos.'); }
       if (d.temFilhos === true) {
         if (!d.filhos.length) { e.push('Adicione os dados do filho ou escolha "Não".'); }
@@ -695,10 +716,10 @@
           });
         });
       }
-    } else if (etapa === 6) {
+    } else if (etapa === 7) {
       if (!enviado('selfie')) { e.push('Tire a selfie.'); }
       if (LOCALIZACAO_OBRIGATORIA && S.geoEstado !== 'ok') { e.push('Permita o uso da localização.'); }
-    } else if (etapa === 7) {
+    } else if (etapa === 8) {
       if (!d.declaro) { e.push('Marque que você leu o termo e concorda.'); }
       if (totalPontos() < 15) { e.push('Faça a sua assinatura no quadro.'); }
     }
@@ -746,17 +767,18 @@
 
   // ---------- envio final ----------
   function enviarTudo() {
-    if (!pisValido(S.d.pis) || !enviado('pis')) { S.etapa = 2; S.erros = ['Falta o PIS: digite o número e envie a foto do número do PIS.']; salvar(); render(); return; }
-    var e = validar(7);
+    if (!S.d.primeiroEmprego && (!pisValido(S.d.pis) || !enviado('pis'))) { S.etapa = 2; S.erros = ['Falta o PIS: digite o número e envie a foto do número do PIS.']; salvar(); render(); return; }
+    if (!S.d.vtTipo || !enviado(chaveVt())) { S.etapa = 4; S.erros = ['Falta o vale-transporte: escolha o cartão (Jaé ou RioCard) e envie a foto dele.']; salvar(); render(); return; }
+    var e = validar(8);
     if (e.length) { S.erros = e; render(true); return; }
     S.enviando = true; S.erros = []; render(true);
     var d = S.d;
     var dados = {
       nome: d.nome, nascimento: d.nascimento, sexo: d.sexo, estadoCivil: d.estadoCivil,
-      pis: d.pis, cpf: d.cpf, rg: d.rg, titulo: d.titulo,
+      pis: d.primeiroEmprego ? '' : d.pis, primeiroEmprego: !!d.primeiroEmprego, cpf: d.cpf, rg: d.rg, titulo: d.titulo,
       cep: d.cep, rua: d.rua, numero: d.numero, bairro: d.bairro, cidade: d.cidade,
       celular: d.celular, temWhats: d.temWhats, email: d.email,
-      pixTipo: d.pixTipo, pix: String(d.pix).trim(), expectativas: String(d.expectativas).trim(),
+      pixTipo: d.pixTipo, pix: String(d.pix).trim(), vtTipo: d.vtTipo, expectativas: String(d.expectativas).trim(),
       filhos: d.temFilhos === true ? d.filhos.map(function (f) { return { nome: f.nome, nascimento: f.nascimento, cpf: f.cpf }; }) : [],
       aceite: d.aceite, versaoTexto: VERSAO_TEXTO, declaro: d.declaro, geo: d.geo,
       assinou: true, versaoTermo: VERSAO_TERMO
