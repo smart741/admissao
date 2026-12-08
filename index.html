@@ -125,7 +125,7 @@
     d: {
       nome: '', nascimento: '', pis: '', cpf: '', rg: '', titulo: '',
       sexo: '', estadoCivil: '', cep: '', numero: '', rua: '', bairro: '', cidade: '',
-      celular: '', temWhats: true, email: '', pixTipo: '', pix: '', vtTipo: '', primeiroEmprego: false, expectativas: '', temFilhos: '', filhos: [],
+      celular: '', temWhats: true, email: '', pixTipo: '', pix: '', vtTipo: '', govbr: '', primeiroEmprego: false, expectativas: '', temFilhos: '', filhos: [],
       aceite: false, declaro: false, geo: null
     }
   };
@@ -552,6 +552,8 @@
     var dica = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);pointer-events:none;' + (tracos.length ? 'display:none;' : '');
     return topo(9) + '<div><h1>Assinatura</h1><p class="muted">Leia o termo e assine com o dedo no quadro abaixo.</p></div>' +
       '<div class="cartao"><p class="termo"><strong>' + esc(d.nome) + '</strong> · CPF ' + esc(d.cpf) + ' · ' + esc(hoje) + '</p><p class="termo">' + esc(TEXTO_TERMO) + '</p></div>' +
+      '<div><div class="rot">Você possui assinatura eletrônica pelo gov.br?</div>' + seg('govbr', d.govbr, [['Sim', 'Sim'], ['Não', 'Não']]) +
+      '<p class="muted" style="margin:6px 0 0">É só uma pergunta para o RH. Você assina agora com o dedo, abaixo.</p></div>' +
       '<label class="check"><input type="checkbox" data-f="declaro"' + (d.declaro ? ' checked' : '') + '><span>Li o termo acima e declaro que as informações e os documentos que enviei são verdadeiros.</span></label>' +
       '<div><div class="rot">Sua assinatura</div><div style="position:relative"><canvas id="pad" class="pad" role="img" aria-label="Quadro para assinar com o dedo"></canvas>' +
       '<span id="dica-pad" style="' + dica + '">Assine aqui</span></div>' +
@@ -720,6 +722,7 @@
       if (!enviado('selfie')) { e.push('Tire a selfie.'); }
       if (LOCALIZACAO_OBRIGATORIA && S.geoEstado !== 'ok') { e.push('Permita o uso da localização.'); }
     } else if (etapa === 8) {
+      if (d.govbr !== 'Sim' && d.govbr !== 'Não') { e.push('Responda se você possui assinatura pelo gov.br.'); }
       if (!d.declaro) { e.push('Marque que você leu o termo e concorda.'); }
       if (totalPontos() < 15) { e.push('Faça a sua assinatura no quadro.'); }
     }
@@ -778,7 +781,7 @@
       pis: d.primeiroEmprego ? '' : d.pis, primeiroEmprego: !!d.primeiroEmprego, cpf: d.cpf, rg: d.rg, titulo: d.titulo,
       cep: d.cep, rua: d.rua, numero: d.numero, bairro: d.bairro, cidade: d.cidade,
       celular: d.celular, temWhats: d.temWhats, email: d.email,
-      pixTipo: d.pixTipo, pix: String(d.pix).trim(), vtTipo: d.vtTipo, expectativas: String(d.expectativas).trim(),
+      pixTipo: d.pixTipo, pix: String(d.pix).trim(), vtTipo: d.vtTipo, govbr: d.govbr, expectativas: String(d.expectativas).trim(),
       filhos: d.temFilhos === true ? d.filhos.map(function (f) { return { nome: f.nome, nascimento: f.nascimento, cpf: f.cpf }; }) : [],
       aceite: d.aceite, versaoTexto: VERSAO_TEXTO, declaro: d.declaro, geo: d.geo,
       assinou: true, versaoTermo: VERSAO_TERMO

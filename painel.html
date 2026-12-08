@@ -99,7 +99,7 @@
   var CHIPS = [['', 'Todos'], ['Aguardando', 'Aguardando'], ['Em preenchimento', 'Em preenchimento'], ['Recebido', 'Recebidos'], ['Conferido', 'Conferidos']];
   var GRUPOS = [
     ['Identificação', ['Data de nascimento', 'Sexo', 'Estado civil', 'PIS', 'CPF', 'RG', 'Título de eleitor']],
-    ['Contato e endereço', ['Celular', 'Tem WhatsApp', 'E-mail', 'CEP', 'Rua', 'Número', 'Bairro', 'Cidade']],
+    ['Contato e endereço', ['Celular', 'Tem WhatsApp', 'E-mail', 'CEP', 'Rua', 'Número', 'Bairro', 'Cidade', 'Vale-transporte', 'Assinatura gov.br']],
     ['Pix', ['Tipo da chave Pix', 'Chave Pix']]
   ];
   var idleTimer = null;
@@ -411,7 +411,7 @@
       document.head.appendChild(s);
     });
   }
-  var ORDEM_DOCS = ['selfie', 'cpf', 'rg_frente', 'rg_verso', 'pis', 'titulo', 'reservista', 'escolaridade', 'certidao_casamento', 'jae', 'comprovante_residencia'];
+  var ORDEM_DOCS = ['selfie', 'cpf', 'rg_frente', 'rg_verso', 'pis', 'titulo', 'reservista', 'escolaridade', 'certidao_casamento', 'jae', 'riocard', 'comprovante_residencia'];
   function ordemDoc(chave) {
     if (chave === 'assinatura') { return 9999; }
     var i = ORDEM_DOCS.indexOf(chave);
